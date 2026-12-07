@@ -21,32 +21,32 @@ pipeline {
 
         stage('Setup') {
             steps {
-                sh 'node --version'
-                sh 'npm --version'
-                sh 'docker --version'
-                sh 'npm ci'
+                bat 'node --version'
+                bat 'npm --version'
+                bat 'docker --version'
+                bat 'npm ci'
             }
         }
 
         stage('Build') {
             steps {
-                sh 'npm run lint'
-                sh 'npm run build'
-                sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
+                bat 'npm run lint'
+                bat 'npm run build'
+                bat "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
             }
         }
 
         stage('Run') {
             steps {
-                sh "docker rm -f ${IMAGE_NAME}-container || true"
-                sh "docker run -d --name ${IMAGE_NAME}-container -p 8081:80 ${IMAGE_NAME}:${IMAGE_TAG}"
-                sh 'sleep 3'
+                bat "docker rm -f ${IMAGE_NAME}-container || true"
+                bat "docker run -d --name ${IMAGE_NAME}-container -p 8081:80 ${IMAGE_NAME}:${IMAGE_TAG}"
+                bat 'sleep 3'
             }
         }
 
         stage('Smoke Test') {
             steps {
-                sh '''
+                bat '''
                     HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8081)
                     echo "Code HTTP reçu : $HTTP_CODE"
                     if [ "$HTTP_CODE" -eq 200 ]; then
@@ -63,9 +63,9 @@ pipeline {
         stage('Archive Artifacts') {
             when { buildingTag() }
             steps {
-                sh "echo 'Rapport GymFlow ${TAG_NAME}' > rapport-${TAG_NAME}.txt"
-                sh "docker images | grep gymflow > docker-images-log.txt"
-                sh "docker logs ${IMAGE_NAME}-container > docker-run-log.txt 2>&1 || true"
+                bat "echo 'Rapport GymFlow ${TAG_NAME}' > rapport-${TAG_NAME}.txt"
+                bat "docker images | grep gymflow > docker-images-log.txt"
+                bat "docker logs ${IMAGE_NAME}-container > docker-run-log.txt 2>&1 || true"
                 archiveArtifacts artifacts: 'dist/**, rapport-*.txt, docker-images-log.txt, docker-run-log.txt', fingerprint: true
             }
         }
@@ -85,8 +85,8 @@ pipeline {
 
     post {
         always {
-            sh "docker rm -f ${IMAGE_NAME}-container || true"
-            sh "docker rmi ${IMAGE_NAME}:${IMAGE_TAG} || true"
+            bat "docker rm -f ${IMAGE_NAME}-container || true"
+            bat "docker rmi ${IMAGE_NAME}:${IMAGE_TAG} || true"
             echo "🧹 Cleanup terminé"
         }
         success { echo "🎉 Pipeline GymFlow réussi" }
